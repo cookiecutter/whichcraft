@@ -27,5 +27,22 @@ def test_existing_windows():
     assert not os.path.isdir(cmd)
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows PATHEXT lookup")
+def test_backport_skips_empty_extensions(monkeypatch, tmpdir):
+    import runpy
+    import shutil
+
+    monkeypatch.delattr(shutil, "which", raising=False)
+    source = os.path.join(os.path.dirname(__file__), "whichcraft", "__init__.py")
+    backport = runpy.run_path(source)["which"]
+    program = tmpdir.join("example.EXE")
+    program.write("")
+    monkeypatch.setenv("PATHEXT", ".COM;;.EXE;")
+    assert backport("example", path=str(tmpdir)) == str(program)
+    assert backport("example.EXE", path=str(tmpdir)) == str(program)
+    monkeypatch.setenv("PATHEXT", ";;")
+    assert backport("example.EXE", path=str(tmpdir)) == str(program)
+
+
 if __name__ == "__main__":
     pytest.main()

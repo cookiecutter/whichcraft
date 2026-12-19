@@ -50,12 +50,16 @@ except ImportError:  # Forced testing
                 path.insert(0, os.curdir)
 
             # PATHEXT is necessary to check on Windows.
-            pathext = os.environ.get("PATHEXT", "").split(os.pathsep)
+            pathext = [
+                ext for ext in os.environ.get("PATHEXT", "").split(os.pathsep) if ext
+            ]
             # See if the given file matches any of the expected path
             # extensions. This will allow us to short circuit when given
             # "python.exe". If it does match, only test that one, otherwise we
             # have to try others.
-            if any(cmd.lower().endswith(ext.lower()) for ext in pathext):
+            if not pathext or any(
+                cmd.lower().endswith(ext.lower()) for ext in pathext
+            ):
                 files = [cmd]
             else:
                 files = [cmd + ext for ext in pathext]
